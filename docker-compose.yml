@@ -20,6 +20,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
       SERVERCHAN_KEY: ${SERVERCHAN_KEY:-}
+      CHECK_INTERVAL_MINUTES: ${CHECK_INTERVAL_MINUTES:-30}
     depends_on:
       - db
     ports:

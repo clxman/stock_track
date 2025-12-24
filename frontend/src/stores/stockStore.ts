@@ -25,7 +25,7 @@ interface StockStore {
   deleteAlert: (id: number) => Promise<void>;
 }
 
-export const useStockStore = create<StockStore>((set, get) => ({
+export const useStockStore = create<StockStore>((set) => ({
   stocks: [],
   currentStock: null,
   markers: [],

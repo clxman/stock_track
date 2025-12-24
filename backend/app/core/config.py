@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     # Server酱 (微信通知)
     serverchan_key: str = ""
 
+    # 价格监控配置
+    check_interval_minutes: int = 30  # 价格检查间隔（分钟）
+
     # 应用配置
     debug: bool = True
 

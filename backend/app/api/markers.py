@@ -69,12 +69,16 @@ async def get_marker(marker_id: int, db: AsyncSession = Depends(get_db)):
 @router.put("/{marker_id}", response_model=MarkerResponse)
 async def update_marker(marker_id: int, marker: MarkerUpdate, db: AsyncSession = Depends(get_db)):
     """更新标记"""
+    print(f"DEBUG: 更新标记 {marker_id}, 接收数据: {marker}")
+    print(f"DEBUG: marker 类型: {type(marker)}, 字段: {marker.model_fields_set}")
+
     result = await db.execute(select(Marker).where(Marker.id == marker_id))
     db_marker = result.scalar_one_or_none()
     if not db_marker:
         raise HTTPException(status_code=404, detail="标记不存在")
 
     update_data = marker.model_dump(exclude_unset=True)
+    print(f"DEBUG: 更新数据: {update_data}")
     for field, value in update_data.items():
         setattr(db_marker, field, value)
 

@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import ReactECharts from 'echarts-for-react';
 import type { KlineData, Marker } from '../types';
-import dayjs from 'dayjs';
 
 interface KlineChartProps {
   data: KlineData[];
@@ -18,56 +17,120 @@ const KlineChart: React.FC<KlineChartProps> = ({ data, markers, onMarkerClick, o
 
     const dates = data.map((d) => d.date);
     const klineData = data.map((d) => [
-      parseFloat(d.open),
-      parseFloat(d.close),
-      parseFloat(d.low),
-      parseFloat(d.high),
+      parseFloat(d.open),   // 开盘价
+      parseFloat(d.close),  // 收盘价
+      parseFloat(d.low),    // 最低价
+      parseFloat(d.high),   // 最高价
     ]);
     const volumes = data.map((d) => parseFloat(d.volume));
 
-    // 生成标记点
+    // 调试日志
+    if (data.length > 0) {
+      console.log('K线数据样例 (最后3条):');
+      console.log('原始数据:', data.slice(-3));
+      console.log('ECharts数据格式 [开,收,低,高]:', klineData.slice(-3));
+    }
+
+    // 计算价格范围，用于标记点偏移
+    const allPrices = klineData.flat();
+    const minPrice = Math.min(...allPrices);
+    const maxPrice = Math.max(...allPrices);
+    const priceRange = maxPrice - minPrice;
+    const offset = priceRange * 0.08; // 偏移8%
+
+    // 生成标记点和连接线
     const buyMarkers = markers
       .filter((m) => m.type === 'buy')
-      .map((m) => ({
-        name: '买入',
-        coord: [m.date, parseFloat(m.price || '0')],
-        value: m.price,
-        itemStyle: { color: '#52c41a' },
-        marker: m,
-      }));
+      .map((m) => {
+        const price = parseFloat(m.price || '0');
+        return {
+          name: '买入',
+          coord: [m.date, price - offset], // 圆点在价格下方
+          value: m.price,
+          itemStyle: { color: '#52c41a' },
+          marker: m,
+          actualPrice: price,
+        };
+      });
 
     const sellMarkers = markers
       .filter((m) => m.type === 'sell')
-      .map((m) => ({
-        name: '卖出',
-        coord: [m.date, parseFloat(m.price || '0')],
-        value: m.price,
-        itemStyle: { color: '#ff4d4f' },
-        marker: m,
-      }));
+      .map((m) => {
+        const price = parseFloat(m.price || '0');
+        return {
+          name: '卖出',
+          coord: [m.date, price + offset], // 圆点在价格上方
+          value: m.price,
+          itemStyle: { color: '#ff4d4f' },
+          marker: m,
+          actualPrice: price,
+        };
+      });
 
     const insightMarkers = markers
       .filter((m) => m.type === 'insight')
       .map((m) => {
         const dayData = data.find((d) => d.date === m.date);
+        const highPrice = dayData ? parseFloat(dayData.high) : 0;
         return {
           name: '感悟',
-          coord: [m.date, dayData ? parseFloat(dayData.high) * 1.02 : 0],
+          coord: [m.date, highPrice + offset], // 圆点在最高价上方
           value: '感悟',
           itemStyle: { color: '#1890ff' },
           marker: m,
+          actualPrice: highPrice,
         };
       });
+
+    // 生成连接线数据
+    const markerLines = [
+      ...buyMarkers.map((m) => ([
+        { coord: [m.coord[0], m.actualPrice] },
+        { coord: [m.coord[0], m.coord[1]], lineStyle: { color: '#52c41a', type: 'dashed', width: 1, opacity: 0.6 } },
+      ])),
+      ...sellMarkers.map((m) => ([
+        { coord: [m.coord[0], m.actualPrice] },
+        { coord: [m.coord[0], m.coord[1]], lineStyle: { color: '#ff4d4f', type: 'dashed', width: 1, opacity: 0.6 } },
+      ])),
+      ...insightMarkers.map((m) => ([
+        { coord: [m.coord[0], m.actualPrice] },
+        { coord: [m.coord[0], m.coord[1]], lineStyle: { color: '#1890ff', type: 'dashed', width: 1, opacity: 0.6 } },
+      ])),
+    ];
 
     return {
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'cross' },
         formatter: (params: unknown[]) => {
+          console.log('=== Tooltip调试信息 ===');
+          console.log('原始params:', params);
+
           const param = params[0] as { axisValue: string; data: number[] };
           if (!param) return '';
+
           const date = param.axisValue;
-          const kline = param.data;
+          let kline = param.data;
+
+          console.log(`日期: ${date}`);
+          console.log(`ECharts数据数组: ${JSON.stringify(kline)}`);
+          console.log(`数组长度: ${kline.length}`);
+
+          // 忽略第一个值，从第二个值开始使用
+          if (kline.length >= 5) {
+            console.log(`⚠️ 忽略第一个值 ${kline[0]}，使用后4个值`);
+            kline = kline.slice(1); // 忽略第一个值
+            console.log(`实际使用的数据: ${JSON.stringify(kline)}`);
+          }
+
+          console.log(`索引对应关系:`);
+          console.log(`  kline[0] = ${kline[0]} (开盘价)`);
+          console.log(`  kline[1] = ${kline[1]} (收盘价)`);
+          console.log(`  kline[2] = ${kline[2]} (最低价)`);
+          console.log(`  kline[3] = ${kline[3]} (最高价)`);
+
+          console.log('====================');
+
           return `
             <div style="padding: 8px;">
               <div style="font-weight: bold; margin-bottom: 8px;">${date}</div>
@@ -144,27 +207,30 @@ const KlineChart: React.FC<KlineChartProps> = ({ data, markers, onMarkerClick, o
             borderColor0: '#14b143',
           },
           markPoint: {
-            symbol: 'pin',
-            symbolSize: 40,
+            symbol: 'circle',
+            symbolSize: 12,
             data: [
               ...buyMarkers.map((m) => ({
                 ...m,
-                symbol: 'arrow',
-                symbolRotate: 0,
-                symbolSize: [20, 30],
+                symbol: 'circle',
+                symbolSize: 12,
               })),
               ...sellMarkers.map((m) => ({
                 ...m,
-                symbol: 'arrow',
-                symbolRotate: 180,
-                symbolSize: [20, 30],
+                symbol: 'circle',
+                symbolSize: 12,
               })),
               ...insightMarkers.map((m) => ({
                 ...m,
-                symbol: 'diamond',
-                symbolSize: 20,
+                symbol: 'circle',
+                symbolSize: 12,
               })),
             ],
+          },
+          markLine: {
+            symbol: 'none',
+            silent: true,
+            data: markerLines,
           },
         },
         {

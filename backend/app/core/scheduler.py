@@ -27,16 +27,25 @@ async def check_price_alerts():
         )
         alerts = result.scalars().all()
 
+        print(f"当前有 {len(alerts)} 个活跃监控")
+
         for alert in alerts:
             try:
-                # 获取实时价格
-                current_price = stock_data_service.get_realtime_price(
+                # 获取实时价格（使用异步版本避免事件循环冲突）
+                current_price = await stock_data_service.get_realtime_price_async(
                     alert.stock.code,
                     alert.stock.market
                 )
 
                 if current_price is None:
+                    print(f"⚠️  {alert.stock.name}({alert.stock.code}) 获取价格失败")
                     continue
+
+                # 打印检查信息
+                direction_str = "向上突破" if alert.direction == AlertDirection.ABOVE else "向下突破"
+                print(f"检查 {alert.stock.name}({alert.stock.code}): "
+                      f"当前价格={current_price}, 目标={alert.target_price}, "
+                      f"方向={direction_str}")
 
                 # 检查是否触发
                 triggered = False
@@ -46,7 +55,7 @@ async def check_price_alerts():
                     triggered = True
 
                 if triggered:
-                    print(f"触发提醒: {alert.stock.name} 当前价格 {current_price}, 目标 {alert.target_price}")
+                    print(f"✓ 触发提醒: {alert.stock.name} 当前价格 {current_price}, 目标 {alert.target_price}")
 
                     # 发送通知
                     await notification_service.send_price_alert(
@@ -74,10 +83,13 @@ async def check_price_alerts():
 
 def start_scheduler():
     """启动定时任务"""
-    # 每30分钟检查一次价格
-    scheduler.add_job(check_price_alerts, "interval", minutes=30, id="price_check")
+    settings = get_settings()
+    interval = settings.check_interval_minutes
+
+    # 根据配置的间隔时间检查价格
+    scheduler.add_job(check_price_alerts, "interval", minutes=interval, id="price_check")
     scheduler.start()
-    print("定时任务已启动")
+    print(f"定时任务已启动 - 每 {interval} 分钟检查一次价格")
 
 
 def stop_scheduler():

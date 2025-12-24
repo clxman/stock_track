@@ -1,6 +1,7 @@
-from datetime import datetime, date
+from datetime import datetime
+from datetime import date as DateType
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Union
 from pydantic import BaseModel, ConfigDict
 from app.models import MarketType, MarkerType, TradeType, AlertDirection
 
@@ -26,7 +27,7 @@ class StockResponse(StockBase):
 # ===== Marker Schemas =====
 class MarkerBase(BaseModel):
     type: MarkerType
-    date: date
+    date: DateType
     price: Optional[Decimal] = None
     reason: Optional[str] = None
     trade_type: Optional[TradeType] = None
@@ -39,13 +40,13 @@ class MarkerCreate(MarkerBase):
 
 
 class MarkerUpdate(BaseModel):
-    type: Optional[MarkerType] = None
-    date: Optional[date] = None
-    price: Optional[Decimal] = None
-    reason: Optional[str] = None
-    trade_type: Optional[TradeType] = None
-    stop_loss: Optional[Decimal] = None
-    take_profit: Optional[Decimal] = None
+    type: Union[MarkerType, None] = None
+    date: Union[DateType, None] = None
+    price: Union[Decimal, None] = None
+    reason: Union[str, None] = None
+    trade_type: Union[TradeType, None] = None
+    stop_loss: Union[Decimal, None] = None
+    take_profit: Union[Decimal, None] = None
 
 
 class MarkerResponse(MarkerBase):
@@ -100,7 +101,7 @@ class PriceAlertWithStock(PriceAlertResponse):
 
 # ===== Kline Schemas =====
 class KlineData(BaseModel):
-    date: date
+    date: DateType
     open: Decimal
     high: Decimal
     low: Decimal

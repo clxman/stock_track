@@ -3,6 +3,7 @@ import { Card, Table, Button, Space, Tag, Modal, Form, InputNumber, Select, Inpu
 import { PlusOutlined, BellOutlined } from '@ant-design/icons';
 import { useStockStore } from '../stores/stockStore';
 import type { PriceAlert, AlertDirection } from '../types';
+import dayjs from 'dayjs';
 
 const AlertsPage: React.FC = () => {
   const { stocks, alerts, fetchStocks, fetchAlerts, addAlert, updateAlert, deleteAlert } = useStockStore();
@@ -89,9 +90,16 @@ const AlertsPage: React.FC = () => {
       title: '状态',
       dataIndex: 'is_triggered',
       render: (triggered: boolean, record: PriceAlert) => (
-        <Space>
+        <Space direction="vertical" size={0}>
           {triggered ? (
-            <Tag color="orange">已触发</Tag>
+            <>
+              <Tag color="orange">已触发</Tag>
+              {record.triggered_at && (
+                <span style={{ fontSize: '12px', color: '#999' }}>
+                  {dayjs(record.triggered_at).format('YYYY-MM-DD HH:mm:ss')}
+                </span>
+              )}
+            </>
           ) : record.is_active ? (
             <Tag color="green">监控中</Tag>
           ) : (

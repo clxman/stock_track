@@ -1,2 +1,53 @@
-backend/venv/
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.env
 
+# Backend specific
+backend/venv/
+backend/app/__pycache__/
+backend/app/core/__pycache__/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node.js (Frontend)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+frontend/dist/
+frontend/build/
+
+# Logs
+*.log
+logs/
+
+# Docker
+.dockerignore
+
+# Temporary files
+*.tmp
+*.bak
+*.temp
+
+# Build artifacts and deployment
+*.tar.gz
+*_deploy/
+netspeed.sh
+
+# Test files
+frontend/test_kline.html
+frontend/src/components/test_kline_manual.html

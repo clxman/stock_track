@@ -7,6 +7,7 @@ import type { KlineData, Marker, Stock } from '../types';
 import KlineChart from '../components/KlineChart';
 import MarkerForm from '../components/MarkerForm';
 import StockSearch from '../components/StockSearch';
+import ReactMarkdown from 'react-markdown';
 
 const { Sider, Content } = Layout;
 
@@ -178,7 +179,18 @@ const StockPage: React.FC = () => {
                           )}
                         </Space>
                       }
-                      description={item.reason}
+                      description={
+                        item.reason ? (
+                          <div style={{
+                            backgroundColor: '#fafafa',
+                            padding: '12px',
+                            borderRadius: '4px',
+                            border: '1px solid #f0f0f0'
+                          }}>
+                            <ReactMarkdown>{item.reason}</ReactMarkdown>
+                          </div>
+                        ) : null
+                      }
                     />
                   </List.Item>
                 )}

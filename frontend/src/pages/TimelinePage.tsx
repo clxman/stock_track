@@ -5,13 +5,13 @@ import { timelineApi } from '../services/api';
 import { useStockStore } from '../stores/stockStore';
 import type { TimelineItem, MarkerType } from '../types';
 import dayjs from 'dayjs';
+import ReactMarkdown from 'react-markdown';
 
 const { RangePicker } = DatePicker;
 
 const TimelinePage: React.FC = () => {
   const { stocks, fetchStocks } = useStockStore();
   const [items, setItems] = useState<TimelineItem[]>([]);
-  const [loading, setLoading] = useState(false);
   const [filters, setFilters] = useState<{
     stock_id?: number;
     type?: MarkerType;
@@ -27,7 +27,6 @@ const TimelinePage: React.FC = () => {
   }, [filters]);
 
   const loadTimeline = async () => {
-    setLoading(true);
     try {
       const params: Record<string, string | number | undefined> = {};
       if (filters.stock_id) params.stock_id = filters.stock_id;
@@ -40,8 +39,6 @@ const TimelinePage: React.FC = () => {
       setItems(res.data);
     } catch (error) {
       message.error('加载时间线失败');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -170,7 +167,15 @@ const TimelinePage: React.FC = () => {
                       {item.stop_loss && <div>止损: {item.stop_loss}</div>}
                       {item.take_profit && <div>止盈: {item.take_profit}</div>}
                       {item.reason && (
-                        <div style={{ marginTop: 8, color: '#666' }}>{item.reason}</div>
+                        <div style={{
+                          marginTop: 8,
+                          padding: '8px',
+                          backgroundColor: '#fafafa',
+                          borderRadius: '4px',
+                          border: '1px solid #f0f0f0'
+                        }}>
+                          <ReactMarkdown>{item.reason}</ReactMarkdown>
+                        </div>
                       )}
                     </Card>
                   ))}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Form, Input, Select, DatePicker, InputNumber, message } from 'antd';
-import type { Marker, MarkerType, TradeType } from '../types';
+import type { Marker, MarkerType } from '../types';
 import dayjs from 'dayjs';
 
 interface MarkerFormProps {
@@ -52,21 +52,27 @@ const MarkerForm: React.FC<MarkerFormProps> = ({
       const values = await form.validateFields();
       setLoading(true);
 
-      const data: Partial<Marker> & { stock_id: number; type: MarkerType; date: string } = {
-        stock_id: stockId,
+      // 构建基础数据
+      const data: any = {
         type: values.type,
         date: values.date.format('YYYY-MM-DD'),
         reason: values.reason || null,
       };
 
+      // 新建模式：需要 stock_id
+      // 编辑模式：不需要 stock_id（通过 marker_id 识别）
+      if (!marker) {
+        data.stock_id = stockId;
+      }
+
       if (values.type !== 'insight') {
-        data.price = values.price?.toString() || null;
+        data.price = values.price || null;  // 直接发送数字
         data.trade_type = values.trade_type || null;
       }
 
       if (values.type === 'buy') {
-        data.stop_loss = values.stop_loss?.toString() || null;
-        data.take_profit = values.take_profit?.toString() || null;
+        data.stop_loss = values.stop_loss || null;  // 直接发送数字
+        data.take_profit = values.take_profit || null;  // 直接发送数字
       }
 
       await onSubmit(data);

@@ -14,26 +14,23 @@ const StockSearch: React.FC<StockSearchProps> = ({ visible, onCancel, onAdd }) =
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [options, setOptions] = useState<StockSearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
 
-  const handleSearch = debounce(async (keyword: string) => {
-    if (!keyword || keyword.length < 2) {
+  const handleSearch = debounce(async (keyword: unknown) => {
+    const searchKeyword = keyword as string;
+    if (!searchKeyword || searchKeyword.length < 2) {
       setOptions([]);
       return;
     }
 
-    setSearching(true);
     try {
-      const res = await stockApi.search(keyword);
+      const res = await stockApi.search(searchKeyword);
       setOptions(res.data);
     } catch (error) {
       console.error(error);
-    } finally {
-      setSearching(false);
     }
   }, 300);
 
-  const handleSelect = (value: string, option: { data: StockSearchResult }) => {
+  const handleSelect = (_value: string, option: { data: StockSearchResult }) => {
     const stock = option.data;
     form.setFieldsValue({
       code: stock.code,
